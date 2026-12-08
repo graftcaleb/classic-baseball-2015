@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14251f">
+<title>Classic Baseball 2015</title>
+<style>
+:root{color-scheme:dark;--bg:#101a17;--panel:#1b2924;--line:#34483f;--gold:#e5bd62;--cream:#f4eddb;--muted:#aebbb2;--green:#3c7149}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#172721,#0e1714);color:var(--cream);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button{font:inherit;touch-action:manipulation;cursor:pointer;border:1px solid var(--line);background:#263a31;color:var(--cream);padding:12px 14px;border-radius:10px;font-weight:700}
+button:active{transform:translateY(1px)}
+button.primary{background:#a97929;border-color:#c4933e;color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.wrap{width:min(760px,100%);margin:auto;padding:14px 13px 30px}
+header{text-align:center;padding:10px 0 14px}
+.kicker{font-size:11px;letter-spacing:.2em;color:var(--gold);font-weight:800}
+h1{font-family:Georgia,serif;font-size:clamp(27px,7vw,42px);margin:5px 0 0;letter-spacing:.02em}
+.sub{color:var(--muted);font-size:13px;margin-top:3px}
+.panel{background:rgba(27,41,36,.96);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0;box-shadow:0 8px 25px #0002}
+.scoreboard{display:grid;grid-template-columns:1fr .8fr 1fr;gap:8px;text-align:center}
+.team{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.score{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums}
+.inning{font-size:20px;font-weight:800}
+.small{font-size:12px;color:var(--muted)}
+#field{display:block;width:100%;height:auto;border-radius:10px;background:#183128}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+.status{font-weight:800;font-size:16px}
+.commentary{min-height:44px;line-height:1.4;margin:7px 0 0}
+.bases{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}
+.base{background:#14221d;border:1px solid var(--line);border-radius:9px;padding:8px 4px;font-size:12px}
+.base b{display:block;color:var(--gold);margin-top:3px}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.controls button{min-height:48px}
+.pitch-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:9px}
+.pitch-list button{padding:9px}
+.pitch-list button.selected{outline:2px solid var(--gold);background:#514125}
+.hidden{display:none!important}
+.footer{color:var(--muted);font-size:11px;text-align:center;margin-top:16px}
+#log{max-height:160px;overflow:auto;font-size:12px;line-height:1.5;color:var(--muted)}
+#log div{padding:3px 0;border-bottom:1px solid #ffffff10}
+@media(min-width:600px){.wrap{padding-top:22px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="kicker">THE CLASSIC ERA • 2015</div>
+ <h1>CLASSIC BASEBALL</h1>
+ <div class="sub">A retro-inspired baseball game</div>
+</header>
+
+<section id="start" class="panel">
+ <h2 style="font-family:Georgia,serif;margin:0 0 6px">Welcome to the ballpark</h2>
+ <p class="small" style="line-height:1.5">Take the Pittsburgh Pirates through a nine-inning game against the Chicago Cubs. You control every Pirates at-bat and every pitch when the Cubs come to the plate.</p>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0">
+  <div style="background:#14221d;border-radius:10px;padding:12px;text-align:center"><div class="small">HOME</div><strong style="font-size:19px">PIRATES</strong><div class="small">Pittsburgh</div></div>
+  <div style="background:#14221d;border-radius:10px;padding:12px;text-align:center"><div class="small">AWAY</div><strong style="font-size:19px">CUBS</strong><div class="small">Chicago</div></div>
+ </div>
+ <button id="startBtn" class="primary" style="width:100%">Play ball</button>
+</section>
+
+<main id="game" class="hidden">
+ <section class="panel scoreboard">
+  <div><div class="team">PITTSBURGH</div><div id="pScore" class="score">0</div><div class="small">PIRATES</div></div>
+  <div><div class="team">INNING</div><div id="inning" class="inning">1 ▲</div><div id="outs" class="small">0 OUTS</div></div>
+  <div><div class="team">CHICAGO</div><div id="cScore" class="score">0</div><div class="small">CUBS</div></div>
+ </section>
+ <section class="panel" style="padding:9px">
+  <canvas id="field" width="720" height="470" aria-label="Illustrated baseball diamond"></canvas>
+  <div class="row" style="margin:9px 3px 2px;align-items:center">
+   <div><div id="batter" class="status">Batter: Andrew McCutchen</div><div id="pitcher" class="small">Pitcher: Jon Lester</div></div>
+   <div style="text-align:right"><div id="count" class="status">0–0</div><div class="small">BALLS – STRIKES</div></div>
+  </div>
+ </section>
+ <section class="panel">
+  <div id="phaseTitle" class="status">Pirates batting</div>
+  <p id="commentary" class="commentary" aria-live="polite">Get ready for the first pitch.</p>
+  <div class="bases">
+   <div class="base">FIRST BASE<b id="base1">EMPTY</b></div>
+   <div class="base">SECOND BASE<b id="base2">EMPTY</b></div>
+   <div class="base">THIRD BASE<b id="base3">EMPTY</b></div>
+  </div>
+ </section>
+ <section class="panel">
+  <div id="batControls">
+   <div class="small" style="margin-bottom:9px">PIRATES AT BAT — watch the pitch and choose your swing.</div>
+   <div class="controls"><button id="takeBtn">Take pitch</button><button id="swingBtn" class="primary">SWING!</button></div>
+  </div>
+  <div id="pitchControls" class="hidden">
+   <div class="small" style="margin-bottom:9px">CUBS AT BAT — choose a pitch and deliver it.</div>
+   <div class="pitch-list">
+    <button data-pitch="Fastball" class="selected">4-Seam Fastball</button>
+    <button data-pitch="Slider">Slider</button>
+    <button data-pitch="Curveball">Curveball</button>
+    <button data-pitch="Changeup">Changeup</button>
+   </div>
+   <button id="pitchBtn" class="primary" style="width:100%">THROW PITCH</button>
+  </div>
+  <div id="continueControls" class="hidden"><button id="continueBtn" class="primary" style="width:100%">Continue</button></div>
+  <div id="halfControls" class="hidden"><button id="halfBtn" class="primary" style="width:100%">Start next half-inning</button></div>
+  <div id="finalControls" class="hidden"><button id="newBtn" class="primary" style="width:100%">Play another game</button></div>
+ </section>
+ <section class="panel">
+  <div class="row" style="align-items:center"><strong>Game summary</strong><span id="hitSummary" class="small" style="text-align:right">Hits: 0–0</span></div>
+  <div id="log" aria-live="polite"></div>
+ </section>
+ <button id="resetBtn" style="width:100%">Restart game</button>
+</main>
+<div class="footer">Unofficial fan-made prototype • Not affiliated with MLB or its clubs</div>
+</div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const lineups={
+ p:["Andrew McCutchen","Starling Marte","Gregory Polanco","Neil Walker","Francisco Cervelli","Jung Ho Kang","Pedro Alvarez","Jordy Mercer","Francisco Liriano"],
+ c:["Dexter Fowler","Kyle Schwarber","Kris Bryant","Anthony Rizzo","Starlin Castro","Miguel Montero","Addison Russell","Jason Heyward","Jon Lester"]
+};
+let g, selectedPitch="Fastball", pitchData=null;
+const rand=Math.random;
+function fresh(){
+ g={inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],runs:[0,0],hits:[0,0],bat:[0,0],pitch:0,phase:"bat",log:[],done:false};
+ pitchData=null;selectedPitch="Fastball";document.querySelectorAll("[data-pitch]").forEach(b=>b.classList.toggle("selected",b.dataset.pitch===selectedPitch));
+}
+const batting=()=>g.half===0?0:1;
+const fielding=()=>1-batting();
+const batter=()=>lineups[batting()][g.bat[batting()]%9];
+const pitcher=()=>lineups[fielding()][8];
+function addLog(t){g.log.unshift(t);g.log=g.log.slice(0,9);}
+function announce(t){$("commentary").textContent=t;addLog(t);}
+function resetCount(){g.balls=0;g.strikes=0;}
+function advanceBatter(){g.bat[batting()]++;resetCount();}
+function setPhase(p){g.phase=p;render();}
+function out(text){
+ g.outs++;advanceBatter();
+ if(g.outs>=3){announce(text+" Three outs — the side is retired.");setPhase("half");}
+ else{announce(text);setPhase("continue");}
+}
+function run(){g.runs[batting()]++;}
+function walk(){
+ const b=g.bases;
+ if(b[0]){if(b[1]){if(b[2])run();b[2]=b[1];}b[1]=b[0];}
+ b[0]=batter();advanceBatter();
+ announce("Ball four. "+batter()+" draws a walk and takes first base.");
+ setPhase("continue");
+}
+function hit(bases){
+ let scored=0;
+ for(let i=2;i>=0;i--){
+  if(g.bases[i]){
+   const dest=i+bases;
+   if(dest>=3)scored++;
+   else g.bases[dest]=g.bases[i];
+   g.bases[i]=null;
+  }
+ }
+ if(bases===4)scored++;
+ else g.bases[bases-1]=batter();
+ for(let i=0;i<scored;i++)run();
+ g.hits[batting()]++;advanceBatter();
+ const name=bases===1?"Single":bases===2?"Double":bases===3?"Triple":"HOME RUN";
+ announce(name+" for "+lineups[batting()][(g.bat[batting()]+8)%9]+"!"+(scored?" "+scored+" run"+(scored===1?"":"s")+" score.":""));
+ setPhase("continue");
+}
+function calledBall(){
+ g.balls++;
+ if(g.balls>=4)walk();
+ else{announce("Ball. Count is "+g.balls+"–"+g.strikes+".");setPhase("continue");}
+}
+function calledStrike(text){
+ g.strikes++;
+ if(g.strikes>=3)out(text+" Strike three!");
+ else{announce(text+" Strike "+g.strikes+".");setPhase("continue");}
+}
+function startNextHalf(){
+ g.outs=0;resetCount();g.bases=[null,null,null];g.half=1-g.half;
+ if(g.half===0)g.inning++;
+ if(g.inning>9 && g.runs[0]!==g.runs[1]){g.done=true;announce(g.runs[0]>g.runs[1]?"Final: Pirates win!":"Final: Cubs win!");setPhase("final");return;}
+ if(g.inning>9 && g.half===0 && g.runs[0]===g.runs[1]){g.inning=10;}
+ announce((batting()===0?"Pirates":"Cubs")+" coming to bat in the "+ordinal(g.inning)+".");
+ setPhase(batting()===0?"bat":"pitch");
+}
+function ordinal(n){return n===1?"1st":n===2?"2nd":n===3?"3rd":n+"th";}
+function pitchToCubs(){
+ if(g.phase!=="pitch")return;
+ const p=selectedPitch;
+ const accuracy={Fastball:.67,Slider:.59,Curveball:.53,Changeup:.62}[p];
+ const zone=rand()<accuracy;
+ const decision=rand();
+ if(!zone && decision<.48){calledBall();return;}
+ if(zone && decision<.25){calledStrike("The Cubs batter watches it go by.");return;}
+ // Computer batter swings. Contact is affected by pitch selection.
+ const contact=rand();
+ if(contact<.22){calledStrike("Swing and a miss.");return;}
+ if(contact<.34){if(g.strikes<2){g.strikes++;announce("Foul ball. Strike "+g.strikes+".");setPhase("continue");}else{announce("Foul ball — still two strikes.");setPhase("continue");}return;}
+ const result=rand();
+ if(result<.40){out("Ground ball — the Pirates make the play.");return;}
+ if(result<.68){out("Fly ball caught by the Pirates.");return;}
+ if(result<.91){hit(1);return;}
+ if(result<.97){hit(2);return;}
+ hit(4);
+}
+function userTake(){
+ if(g.phase!=="bat")return;
+ if(pitchData.zone)calledStrike("Called strike.");
+ else calledBall();
+}
+function userSwing(){
+ if(g.phase!=="bat")return;
+ const p=pitchData;
+ // Timing is represented by a timing grade chosen from a small timing window.
+ const timing=rand();
+ if(timing<.16){calledStrike("Swing and a miss.");return;}
+ if(timing<.30){if(g.strikes<2){g.strikes++;announce("Foul ball. Strike "+g.strikes+".");setPhase("continue");}else{announce("Foul ball — count remains at two strikes.");setPhase("continue");}return;}
+ if(!p.zone && timing<.57){calledStrike("The batter chases a pitch outside the zone.");return;}
+ const contact=rand();
+ if(contact<.25){out("Ground ball fielded cleanly. Batter out at first.");return;}
+ if(contact<.47){out("Fly ball caught in the outfield.");return;}
+ if(contact<.84){hit(1);return;}
+ if(contact<.94){hit(2);return;}
+ if(contact<.98){hit(3);return;}
+ hit(4);
+}
+function generatePitch(){
+ const x=rand()*2-1,y=rand()*2-1;
+ return {x,y,zone:Math.abs(x)<.68&&Math.abs(y)<.68};
+}
+function userPitch(){
+ if(g.phase!=="pitch")return;
+ pitchData=generatePitch();
+ const name=selectedPitch;
+ const zone=pitchData.zone;
+ // User pitches; AI batter reacts.
+ const patience=rand();
+ if(!zone && patience<.55){calledBall();return;}
+ if(zone && patience<.23){calledStrike("The Cubs batter takes a strike.");return;}
+ const swing=rand();
+ if(swing<.22){calledStrike("The Cubs batter swings and misses.");return;}
+ if(swing<.34){if(g.strikes<2){g.strikes++;announce("The Cubs batter fouls it off.");setPhase("continue");}else{announce("Foul ball — count remains at two strikes.");setPhase("continue");}return;}
+ const quality=rand();
+ if(quality<.43){out("Ground ball — the Pirates defense records the out.");return;}
+ if(quality<.70){out("Fly ball — caught by the Pirates.");return;}
+ if(quality<.91){hit(1);return;}
+ if(quality<.97){hit(2);return;}
+ hit(4);
+}
+function nextPitch(){
+ if(g.phase!=="continue")return;
+ pitchData=null;
+ if(batting()===0){
+  pitchData=generatePitch();
+  setPhase("bat");
+  announce("The Cubs pitcher delivers. Watch the pitch and decide whether to swing.");
+ }else{
+  setPhase("pitch");
+  announce("Choose a pitch to face the next Cubs batter.");
+ }
+}
+function render(){
+ $("pScore").textContent=g.runs[0];$("cScore").textContent=g.runs[1];
+ $("inning").textContent=ordinal(g.inning)+" "+(g.half===0?"▲":"▼");
+ $("outs").textContent=g.outs+" OUT"+(g.outs===1?"":"S");
+ $("batter").textContent="Batter: "+batter();
+ $("pitcher").textContent="Pitcher: "+pitcher();
+ $("count").textContent=g.balls+"–"+g.strikes;
+ $("phaseTitle").textContent=g.phase==="bat"?"PIRATES BATTING":g.phase==="pitch"?"PITCHING TO THE CUBS":g.phase==="half"?"SIDE RETIRED":g.phase==="final"?"FINAL RESULT":"PLAY COMPLETE";
+ $("batControls").classList.toggle("hidden",g.phase!=="bat");
+ $("pitchControls").classList.toggle("hidden",g.phase!=="pitch");
+ $("continueControls").classList.toggle("hidden",g.phase!=="continue");
+ $("halfControls").classList.toggle("hidden",g.phase!=="half");
+ $("finalControls").classList.toggle("hidden",g.phase!=="final");
+ $("base1").textContent=g.bases[0]?"RUNNER":"EMPTY";
+ $("base2").textContent=g.bases[1]?"RUNNER":"EMPTY";
+ $("base3").textContent=g.bases[2]?"RUNNER":"EMPTY";
+ $("hitSummary").textContent="Hits: "+g.hits[0]+"–"+g.hits[1];
+ $("log").innerHTML=g.log.map(t=>"<div>"+escapeHTML(t)+"</div>").join("");
+ draw();
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function draw(){
+ const c=$("field"),x=c.getContext("2d"),w=c.width,h=c.height;
+ x.clearRect(0,0,w,h);
+ const grad=x.createLinearGradient(0,0,0,h);grad.addColorStop(0,"#24463a");grad.addColorStop(1,"#142b23");x.fillStyle=grad;x.fillRect(0,0,w,h);
+ // Outfield mowing stripes
+ for(let i=0;i<9;i++){x.fillStyle=i%2?"#356b43":"#3d7749";x.fillRect(0,75+i*35,w,35);}
+ x.fillStyle="#b68a66";x.beginPath();x.moveTo(360,410);x.lineTo(115,165);x.lineTo(360,62);x.lineTo(605,165);x.closePath();x.fill();
+ x.fillStyle="#3d7547";x.beginPath();x.moveTo(360,410);x.lineTo(145,180);x.lineTo(360,82);x.lineTo(575,180);x.closePath();x.fill();
+ x.strokeStyle="#f2ead9";x.lineWidth=4;x.beginPath();x.moveTo(360,410);x.lineTo(145,180);x.lineTo(360,82);x.lineTo(575,180);x.closePath();x.stroke();
+ const pts=[[360,410],[575,180],[360,82],[145,180]];
+ // Bases, clockwise from home
+ pts.forEach((p,i)=>{x.save();x.translate(p[0],p[1]);x.rotate(Math.PI/4);x.fillStyle="#fff5dc";x.fillRect(-9,-9,18,18);x.restore();});
+ const runnerPts=[[575,180],[360,82],[145,180]];
+ g.bases.forEach((r,i)=>{if(r){x.fillStyle="#f3c75f";x.beginPath();x.arc(runnerPts[i][0],runnerPts[i][1],13,0,Math.PI*2);x.fill();x.strokeStyle="#322719";x.lineWidth=2;x.stroke();}});
+ // Pitcher's mound and player
+ x.fillStyle="#b68a66";x.beginPath();x.ellipse(360,245,38,22,0,0,Math.PI*2);x.fill();
+ drawPlayer(360,238,"#d9d6c9");
+ drawPlayer(360,393,"#e4e0d3");
+ x.fillStyle="#fff";x.font="bold 15px system-ui";x.fillText("PITCHER",390,242);x.fillText("BATTER",390,397);
+ // Pitch target/ball
+ if(pitchData && g.phase==="bat"){
+  const bx=360+pitchData.x*55,by=245+pitchData.y*45;
+  x.fillStyle="#fff";x.beginPath();x.arc(bx,by,8,0,Math.PI*2);x.fill();
+  x.strokeStyle="#e8c76b";x.lineWidth=2;x.strokeRect(316,201,88,88);
+ }
+ x.fillStyle="#f7edda";x.font="bold 18px Georgia";x.fillText("PITTSBURGH",22,34);x.fillText("CHICAGO",565,34);
+ x.fillStyle="#ffffffbb";x.font="12px system-ui";x.fillText("RETRO BASEBALL PARK",22,54);
+}
+function drawPlayer(px,py,color){
+ const x=$("field").getContext("2d");x.fillStyle=color;x.beginPath();x.arc(px,py-13,8,0,Math.PI*2);x.fill();x.fillRect(px-7,py-6,14,23);x.strokeStyle="#17231e";x.lineWidth=3;x.beginPath();x.moveTo(px-4,py+16);x.lineTo(px-8,py+26);x.moveTo(px+4,py+16);x.lineTo(px+8,py+26);x.stroke();
+}
+function begin(){
+ $("start").classList.add("hidden");$("game").classList.remove("hidden");
+ fresh();pitchData=generatePitch();announce("First pitch coming up. The Pirates are batting.");setPhase("bat");
+}
+$("startBtn").addEventListener("click",begin);
+$("swingBtn").addEventListener("click",userSwing);
+$("takeBtn").addEventListener("click",userTake);
+$("pitchBtn").addEventListener("click",userPitch);
+$("continueBtn").addEventListener("click",nextPitch);
+$("halfBtn").addEventListener("click",startNextHalf);
+$("resetBtn").addEventListener("click",()=>{fresh();pitchData=generatePitch();announce("Game restarted. Pirates are batting.");setPhase("bat");window.scrollTo({top:0,behavior:"smooth"});});
+$("newBtn").addEventListener("click",()=>{fresh();pitchData=generatePitch();announce("New game! Pirates are batting.");setPhase("bat");});
+document.querySelectorAll("[data-pitch]").forEach(b=>b.addEventListener("click",()=>{selectedPitch=b.dataset.pitch;document.querySelectorAll("[data-pitch]").forEach(x=>x.classList.toggle("selected",x===b));}));
+})();
+</script>
+</body>
+</html>
